@@ -4,10 +4,7 @@ import { Show } from "@clerk/nextjs";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-/**
- * Signed-in only. Progress records do not exist yet, so the page passes 0 until
- * the progress task supplies the learner's real completion and resume lesson.
- */
+/** Signed-in only. The course page passes the learner's percent and resume link. */
 export function CourseProgressBar({
   percent,
   continueHref,
