@@ -25,6 +25,7 @@ export type Progress = {
   lessonId: string;
   courseId: string;
   positionSeconds?: number;
+  maxPositionSeconds?: number;
   durationSeconds?: number;
   completed?: boolean;
   completedAt?: string;
@@ -747,11 +748,13 @@ export type PROGRESS_LESSON_QUERY_RESULT = {
 
 // Source: ../lib/sanity/queries.ts
 // Variable: VIEWER_PROGRESS_QUERY
-// Query: *[_type == "progress" && userId == $userId] | order(updatedAt desc){    lessonId,    courseId,    positionSeconds,    completed,    updatedAt  }
+// Query: *[_type == "progress" && userId == $userId] | order(updatedAt desc){    lessonId,    courseId,    positionSeconds,    maxPositionSeconds,    durationSeconds,    completed,    updatedAt  }
 export type VIEWER_PROGRESS_QUERY_RESULT = Array<{
   lessonId: string;
   courseId: string;
   positionSeconds: number | null;
+  maxPositionSeconds: number | null;
+  durationSeconds: number | null;
   completed: boolean | null;
   updatedAt: string | null;
 }>;
@@ -804,7 +807,7 @@ declare module "@sanity/client" {
     '\n  *[_type == "instructor" && slug.current == $slug][0]{\n    \n  _id,\n  name,\n  "slug": slug.current,\n  photo { asset, hotspot, crop, alt },\n  expertise\n,\n    bio,\n    "courses": *[_type == "course" && references(^._id) && defined(slug.current)]\n      | order(title asc){ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  summary,\n  level,\n  price,\n  popular,\n  studentCount,\n  icon { asset, hotspot, crop, alt },\n  coverImage { asset, hotspot, crop, alt },\n  "moduleCount": count(modules),\n  "lessonCount": count(modules[].lessons[]),\n  "durationSeconds": math::sum(modules[].lessons[]->duration)\n,\n  category->{ \n  _id,\n  title,\n  "slug": slug.current\n },\n  instructor->{ \n  _id,\n  name,\n  "slug": slug.current,\n  photo { asset, hotspot, crop, alt },\n  expertise\n }\n }\n  }\n': INSTRUCTOR_BY_SLUG_QUERY_RESULT;
     '\n  *[_type == "category" && defined(slug.current)] | order(title asc){\n    \n  _id,\n  title,\n  "slug": slug.current\n,\n    description\n  }\n': CATEGORIES_QUERY_RESULT;
     '\n  *[_type == "lesson" && _id == $lessonId][0]{\n    _id,\n    duration,\n    "courseId": *[_type == "course" && references(^._id)][0]._id\n  }\n': PROGRESS_LESSON_QUERY_RESULT;
-    '\n  *[_type == "progress" && userId == $userId] | order(updatedAt desc){\n    lessonId,\n    courseId,\n    positionSeconds,\n    completed,\n    updatedAt\n  }\n': VIEWER_PROGRESS_QUERY_RESULT;
+    '\n  *[_type == "progress" && userId == $userId] | order(updatedAt desc){\n    lessonId,\n    courseId,\n    positionSeconds,\n    maxPositionSeconds,\n    durationSeconds,\n    completed,\n    updatedAt\n  }\n': VIEWER_PROGRESS_QUERY_RESULT;
     '\n  *[_type == "course" && _id in $courseIds && defined(slug.current)]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  summary,\n  level,\n  price,\n  popular,\n  studentCount,\n  icon { asset, hotspot, crop, alt },\n  coverImage { asset, hotspot, crop, alt },\n  "moduleCount": count(modules),\n  "lessonCount": count(modules[].lessons[]),\n  "durationSeconds": math::sum(modules[].lessons[]->duration)\n,\n    "lessons": modules[].lessons[]->{\n      _id,\n      "slug": slug.current,\n      duration\n    }\n  }\n': MY_LEARNING_COURSES_QUERY_RESULT;
   }
 }

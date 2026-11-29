@@ -166,6 +166,8 @@ export const VIEWER_PROGRESS_QUERY = defineQuery(`
     lessonId,
     courseId,
     positionSeconds,
+    maxPositionSeconds,
+    durationSeconds,
     completed,
     updatedAt
   }

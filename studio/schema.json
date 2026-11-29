@@ -62,6 +62,13 @@
         },
         "optional": true
       },
+      "maxPositionSeconds": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "number"
+        },
+        "optional": true
+      },
       "durationSeconds": {
         "type": "objectAttribute",
         "value": {

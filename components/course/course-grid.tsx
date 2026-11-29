@@ -37,7 +37,7 @@ export function CourseGrid({ courses }: { courses: CourseListItem[] }) {
               moduleCount={course.moduleCount ?? 0}
               progress={
                 <Suspense fallback={null}>
-                  <CourseCardProgress courseId={course._id} lessonCount={course.lessonCount ?? 0} />
+                  <CourseCardProgress courseId={course._id} totalSeconds={course.durationSeconds ?? null} />
                 </Suspense>
               }
             />

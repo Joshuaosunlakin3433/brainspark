@@ -69,7 +69,7 @@ async function MyLearningContent() {
       const records = [...progress.values()].filter((p) => p.courseId === course._id);
       return {
         course,
-        percent: coursePercent(progress, lessonIds),
+        percent: coursePercent(progress, course._id, course.durationSeconds),
         completedLessons: lessonIds.filter((id) => progress.get(id)?.completed).length,
         totalLessons: lessonIds.length,
         resumeHref: resumeHref(
@@ -77,7 +77,6 @@ async function MyLearningContent() {
           lessons.map((l) => ({
             id: l._id,
             href: l.slug ? `/courses/${course.slug}/lessons/${l.slug}` : null,
-            durationSeconds: l.duration ?? null,
           })),
         ),
         lastActivity: records.reduce((a, r) => (r.updatedAt > a ? r.updatedAt : a), ""),
@@ -85,8 +84,10 @@ async function MyLearningContent() {
     })
     .sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
 
-  const inProgress = entries.filter((e) => e.percent < 100);
-  const completed = entries.filter((e) => e.percent >= 100);
+  // Completed = every lesson completed; the watch-time % alone could round to 100 early.
+  const isDone = (e: Entry) => e.totalLessons > 0 && e.completedLessons === e.totalLessons;
+  const inProgress = entries.filter((e) => !isDone(e));
+  const completed = entries.filter(isDone);
 
   return (
     <>

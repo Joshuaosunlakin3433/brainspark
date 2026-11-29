@@ -217,7 +217,12 @@ async function CourseDetail({ params }: { params: PageProps<"/courses/[slug]">["
           <DecorativeBars className="absolute inset-x-0 bottom-0" />
           <div className="pointer-events-none sticky bottom-0 z-10 mt-auto flex min-h-28 items-end px-5 pt-16 pb-4 sm:px-6 sm:pb-6">
             <Suspense fallback={<CourseProgressBar percent={0} continueHref={continueHref} />}>
-              <ViewerCourseProgressBar lessons={resumeLessons} fallbackHref={continueHref} />
+              <ViewerCourseProgressBar
+                courseId={course._id}
+                totalSeconds={course.durationSeconds ?? null}
+                lessons={resumeLessons}
+                fallbackHref={continueHref}
+              />
             </Suspense>
           </div>
         </main>

@@ -33,9 +33,13 @@ export async function ViewerHeroContinueLink({
 
 /** Sticky "Your Progress" bar with the learner's real percent and resume link. */
 export async function ViewerCourseProgressBar({
+  courseId,
+  totalSeconds,
   lessons,
   fallbackHref,
 }: {
+  courseId: string;
+  totalSeconds: number | null;
   lessons: ResumeLesson[];
   fallbackHref: string | null;
 }) {
@@ -43,10 +47,7 @@ export async function ViewerCourseProgressBar({
   if (!progress) return <CourseProgressBar percent={0} continueHref={fallbackHref} />;
   return (
     <CourseProgressBar
-      percent={coursePercent(
-        progress,
-        lessons.map((l) => l.id),
-      )}
+      percent={coursePercent(progress, courseId, totalSeconds)}
       continueHref={resumeHref(progress, lessons)}
     />
   );

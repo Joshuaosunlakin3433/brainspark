@@ -25,7 +25,7 @@ export function MyLearningCourseCard({
   totalLessons: number;
   resumeHref: string | null;
 }) {
-  const done = percent >= 100;
+  const done = totalLessons > 0 && completedLessons === totalLessons;
   const action = done ? "Review course" : "Continue";
   const actionHref = done ? `/courses/${course.slug}` : resumeHref;
 
