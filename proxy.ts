@@ -1,11 +1,9 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Browsing is public. Only routes that show per-learner state are protected.
-const isProtectedRoute = createRouteMatcher(["/my-learning(.*)"]);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) await auth.protect();
-});
+// Bare middleware: it only makes the session available to auth(). Browsing is public;
+// per-learner resources protect themselves (auth.protect() in the page or route handler),
+// as Clerk recommends over path matching.
+export default clerkMiddleware();
 
 export const config = {
   matcher: [
