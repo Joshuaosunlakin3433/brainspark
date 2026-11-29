@@ -4,7 +4,7 @@
 
 Type "how does routing work in Next.js" and BrainSpark returns ranked result cards. A video result opens the lesson and starts the embedded video at the matching chapter. A lesson result opens the lesson's notes. Every result comes from stored content, so the AI never invents a course, lesson, or timestamp.
 
-**Live demo:** [brainspark.vercel.app](https://brainspark.vercel.app)
+**Live demo:** [brainspark-learn.vercel.app](https://brainspark-learn.vercel.app)
 
 ![Search results for "data fetching"](docs/screenshots/search.png)
 
