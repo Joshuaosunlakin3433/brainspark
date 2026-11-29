@@ -99,7 +99,7 @@ flowchart LR
 
 ## Analytics (PostHog)
 
-Events are typed in one place (`lib/analytics.ts`), so every surface sends the same names and properties. Signed-in users are identified by their Clerk user id only. No email, name, or other personal data is sent.
+Events are typed in one place (`lib/analytics.ts`), so every surface sends the same names and properties. Signed-in users are identified by their Clerk user id only; the app never sends their email or name. One exception to note: `search_performed` records the search text exactly as typed, so anything a learner types into the search box (including personal details) reaches PostHog.
 
 | Event | When | Properties | Status |
 | --- | --- | --- | --- |
@@ -120,14 +120,17 @@ Requirements: Node 20+, a Sanity project, and free accounts for Clerk, Groq, and
 git clone https://github.com/Joshuaosunlakin3433/brainspark.git
 cd brainspark
 npm install && npm --prefix studio install
-cp .env.example .env.local        # fill in the values; each var is documented there
+cp .env.example .env.local        # web app: fill in the values; each var is documented there
+cp studio/.env.example studio/.env   # Studio: SANITY_STUDIO_PROJECT_ID and SANITY_STUDIO_DATASET
 npm run dev                        # web app on http://localhost:3000
 npm run studio                     # Sanity Studio on http://localhost:3333
 ```
 
-`.env.example` is the canonical list of variables. Only `NEXT_PUBLIC_*` values reach the browser.
+`.env.example` (web) and `studio/.env.example` (Studio) are the canonical lists of variables. Only `NEXT_PUBLIC_*` values reach the browser.
 
 ### Content and search setup (from `studio/`)
+
+> **Warning:** `seed:import` runs `sanity dataset import --replace`. Seed documents have fixed ids, so it overwrites any existing document with the same id, including edits you made to seeded content. Run it on a fresh dataset, or export your dataset first (`npx sanity dataset export`).
 
 ```bash
 npm run seed:import                # sample courses, lessons, instructors, categories
