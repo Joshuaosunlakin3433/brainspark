@@ -14,6 +14,8 @@ type CourseCardProps = {
   moduleCount: number;
   /** "compact" = design-system card; "stacked" = home/catalog grid card. */
   layout?: "compact" | "stacked";
+  /** Stacked only: the signed-in learner's progress line, shown above the meta row. */
+  progress?: ReactNode;
 };
 
 export function CourseCard({ layout = "compact", ...props }: CourseCardProps) {
@@ -70,6 +72,7 @@ function StackedCourseCard({
   level,
   duration,
   moduleCount,
+  progress,
 }: Omit<CourseCardProps, "layout">) {
   return (
     <div
@@ -88,7 +91,8 @@ function StackedCourseCard({
         </Link>
       </h3>
       <p className="mt-5 text-body leading-6 text-neutral-700">{summary}</p>
-      <ul className="mt-auto flex items-center justify-between gap-x-1 border-t border-neutral-200 pt-5.5 text-[10px] leading-4 whitespace-nowrap text-neutral-700 [&_svg]:size-3.5">
+      <div className="mt-auto">{progress}</div>
+      <ul className="flex items-center justify-between gap-x-1 border-t border-neutral-200 pt-5.5 text-[10px] leading-4 whitespace-nowrap text-neutral-700 [&_svg]:size-3.5">
         <li className="flex items-center gap-1">
           <ChartNoAxesColumnIncreasing aria-hidden="true" />
           {level}

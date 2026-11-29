@@ -11,4 +11,5 @@ export const structure: StructureResolver = (S) =>
       S.documentTypeListItem('category').title('Categories'),
       S.divider(),
       S.documentTypeListItem('video').title('Videos (pipeline)'),
+      S.documentTypeListItem('progress').title('Learner progress (app state)'),
     ])

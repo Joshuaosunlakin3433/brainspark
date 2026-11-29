@@ -11,6 +11,7 @@ export type AnalyticsEvents = {
   video_played: { lessonSlug: string; provider: "youtube" | "vimeo" | "bunny"; startSeconds: number };
   video_progress: { lessonSlug: string; percent: 25 | 50 | 75 | 100 };
   lesson_completed: { lessonSlug: string; courseSlug: string };
+  resume_used: { lessonSlug: string; positionSeconds: number };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

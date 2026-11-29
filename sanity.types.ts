@@ -15,6 +15,22 @@
 export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: schema.json
+export type Progress = {
+  _id: string;
+  _type: "progress";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  userId: string;
+  lessonId: string;
+  courseId: string;
+  positionSeconds?: number;
+  durationSeconds?: number;
+  completed?: boolean;
+  completedAt?: string;
+  updatedAt?: string;
+};
+
 export type TranscriptChunk = {
   _type: "transcriptChunk";
   startSeconds: number;
@@ -343,7 +359,7 @@ export type Geopoint = {
   alt?: number;
 };
 
-export type AllSanitySchemaTypes = TranscriptChunk | VideoChapter | Video | SanityImageAssetReference | LessonNotes | Resource | LearningOutcome | LessonReference | Module | Lesson | SanityImageCrop | SanityImageHotspot | Slug | InstructorReference | CategoryReference | Course | Category | Instructor | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset | Geopoint;
+export type AllSanitySchemaTypes = Progress | TranscriptChunk | VideoChapter | Video | SanityImageAssetReference | LessonNotes | Resource | LearningOutcome | LessonReference | Module | Lesson | SanityImageCrop | SanityImageHotspot | Slug | InstructorReference | CategoryReference | Course | Category | Instructor | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset | Geopoint;
 
 // Source: ../lib/sanity/queries.ts
 // Variable: COURSES_QUERY
@@ -658,6 +674,26 @@ export type CATEGORIES_QUERY_RESULT = Array<{
   description: string | null;
 }>;
 
+// Source: ../lib/sanity/queries.ts
+// Variable: PROGRESS_LESSON_QUERY
+// Query: *[_type == "lesson" && _id == $lessonId][0]{    _id,    duration,    "courseId": *[_type == "course" && references(^._id)][0]._id  }
+export type PROGRESS_LESSON_QUERY_RESULT = {
+  _id: string;
+  duration: number;
+  courseId: string | null;
+} | null;
+
+// Source: ../lib/sanity/queries.ts
+// Variable: VIEWER_PROGRESS_QUERY
+// Query: *[_type == "progress" && userId == $userId] | order(updatedAt desc){    lessonId,    courseId,    positionSeconds,    completed,    updatedAt  }
+export type VIEWER_PROGRESS_QUERY_RESULT = Array<{
+  lessonId: string;
+  courseId: string;
+  positionSeconds: number | null;
+  completed: boolean | null;
+  updatedAt: string | null;
+}>;
+
 // Query TypeMap
 import "@sanity/client";
 declare module "@sanity/client" {
@@ -671,6 +707,8 @@ declare module "@sanity/client" {
     "\n  *[_type == \"instructor\" && defined(slug.current)]{ \"slug\": slug.current }\n": | INSTRUCTOR_SLUGS_QUERY_RESULT;
     "\n  *[_type == \"instructor\" && slug.current == $slug][0]{\n    \n  _id,\n  name,\n  \"slug\": slug.current,\n  photo { asset, hotspot, crop, alt },\n  expertise\n,\n    bio,\n    \"courses\": *[_type == \"course\" && references(^._id) && defined(slug.current)]\n      | order(title asc){ \n  \n  _id,\n  title,\n  \"slug\": slug.current,\n  summary,\n  level,\n  price,\n  popular,\n  studentCount,\n  icon { asset, hotspot, crop, alt },\n  coverImage { asset, hotspot, crop, alt },\n  \"moduleCount\": count(modules),\n  \"lessonCount\": count(modules[].lessons[]),\n  \"durationSeconds\": math::sum(modules[].lessons[]->duration)\n,\n  category->{ \n  _id,\n  title,\n  \"slug\": slug.current\n },\n  instructor->{ \n  _id,\n  name,\n  \"slug\": slug.current,\n  photo { asset, hotspot, crop, alt },\n  expertise\n }\n }\n  }\n": | INSTRUCTOR_BY_SLUG_QUERY_RESULT;
     "\n  *[_type == \"category\" && defined(slug.current)] | order(title asc){\n    \n  _id,\n  title,\n  \"slug\": slug.current\n,\n    description\n  }\n": | CATEGORIES_QUERY_RESULT;
+    "\n  *[_type == \"lesson\" && _id == $lessonId][0]{\n    _id,\n    duration,\n    \"courseId\": *[_type == \"course\" && references(^._id)][0]._id\n  }\n": | PROGRESS_LESSON_QUERY_RESULT;
+    "\n  *[_type == \"progress\" && userId == $userId] | order(updatedAt desc){\n    lessonId,\n    courseId,\n    positionSeconds,\n    completed,\n    updatedAt\n  }\n": | VIEWER_PROGRESS_QUERY_RESULT;
   }
 }
 

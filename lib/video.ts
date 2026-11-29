@@ -38,7 +38,7 @@ export function parseVideoUrl(raw: string | null | undefined): ParsedVideo | nul
       provider: "youtube",
       id,
       embedUrl: (start = 0) =>
-        `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1${start > 0 ? `&start=${start}` : ""}`,
+        `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1${start > 0 ? `&start=${start}` : ""}`,
     };
   }
 

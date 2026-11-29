@@ -3,7 +3,7 @@
 import { Show } from "@clerk/nextjs";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, Play } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleCheck, Play } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 
@@ -43,7 +43,7 @@ const focusRing =
 
 /**
  * Course outline beside the lesson. Open on desktop; collapsed behind the
- * "Module X of N" toggle below lg. Progress is 0% until progress records exist.
+ * "Module X of N" toggle below lg. `progress` is the signed-in learner's state, or null.
  */
 export function LessonSidebar({
   courseHref,
@@ -51,12 +51,14 @@ export function LessonSidebar({
   courseIcon,
   modules,
   currentModule,
+  progress,
 }: {
   courseHref: string;
   courseTitle: string;
   courseIcon: { src: string; alt: string } | null;
   modules: SidebarModule[];
   currentModule: number;
+  progress: { percent: number; completedModules: string[] } | null;
 }) {
   const isDesktop = useIsDesktop();
   // null = follow the breakpoint default (open on desktop, closed on mobile).
@@ -100,19 +102,21 @@ export function LessonSidebar({
           )}
           <div className="min-w-0">
             <p className="text-body font-medium text-neutral-900">{courseTitle}</p>
+            {progress && (
             <Show when="signed-in">
-              <p className="mt-1.5 text-small text-neutral-700">0% complete</p>
+              <p className="mt-1.5 text-small text-neutral-700">{progress.percent}% complete</p>
               <div
                 role="progressbar"
                 aria-label="Course progress"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={0}
+                aria-valuenow={progress.percent}
                 className="mt-1.5 h-1 w-20 overflow-hidden rounded-full bg-neutral-200"
               >
-                <div className="h-full w-0 rounded-full bg-primary-500" />
+                <div className="h-full rounded-full bg-primary-500" style={{ width: `${progress.percent}%` }} />
               </div>
             </Show>
+            )}
           </div>
         </div>
       </div>
@@ -143,6 +147,7 @@ export function LessonSidebar({
           const isCurrent = i === currentModule;
           const isOpen = openModules.has(module.key);
           const beforeCurrent = i < currentModule;
+          const completed = progress?.completedModules.includes(module.key) ?? false;
           return (
             <li
               key={module.key}
@@ -185,11 +190,18 @@ export function LessonSidebar({
                   </span>
                   <span className="mt-1 block text-small text-neutral-500">{module.duration}</span>
                 </span>
-                <ChevronDown
-                  className={cn("size-4.5 shrink-0 text-neutral-700 transition-transform", isOpen && "rotate-180")}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
+                {completed && !isOpen ? (
+                  <>
+                    <CircleCheck className="size-5 shrink-0 text-primary-500" strokeWidth={1.5} aria-hidden="true" />
+                    <span className="sr-only">Completed</span>
+                  </>
+                ) : (
+                  <ChevronDown
+                    className={cn("size-4.5 shrink-0 text-neutral-700 transition-transform", isOpen && "rotate-180")}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
 
               {isOpen && module.lessons.length > 0 && (

@@ -16,3 +16,9 @@ function required(value: string | undefined, name: string): string {
   if (!value) throw new Error(`Missing environment variable: ${name}`);
   return value;
 }
+
+// Server-only Editor token for learner progress writes (POST /api/progress). Read lazily
+// so pages build and render without it; only the progress route requires it.
+export function getWriteToken(): string {
+  return required(process.env.SANITY_API_WRITE_TOKEN, "SANITY_API_WRITE_TOKEN");
+}

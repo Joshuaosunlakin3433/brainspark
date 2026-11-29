@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ComponentProps } from "react";
 import { ChartNoAxesColumnIncreasing, CircleCheck, Clock, Lightbulb, Users } from "lucide-react";
 import { TrackOnMount } from "@/components/analytics/track-on-mount";
 import { BookmarkButton } from "@/components/course/bookmark-button";
@@ -13,6 +13,7 @@ import { LessonVideo, LessonVideoSkeleton } from "@/components/lesson/lesson-vid
 import { SiteHeader } from "@/components/site-header";
 import { Badge, Breadcrumbs } from "@/components/ui";
 import { capitalize, formatDuration } from "@/lib/format";
+import { coursePercent, getViewerProgress } from "@/lib/progress";
 import { getLessonBySlug, getLessonSlugs } from "@/lib/sanity/data";
 import { urlFor } from "@/lib/sanity/image";
 
@@ -90,6 +91,19 @@ async function LessonDetail({ params, searchParams }: Pick<Props, "params" | "se
       current: l._id === lesson._id,
     })),
   }));
+
+  const sidebarProps = {
+    courseHref,
+    courseTitle: course.title,
+    courseIcon: course.icon?.asset
+      ? {
+          src: urlFor(course.icon).width(112).height(112).fit("crop").url(),
+          alt: course.icon.alt ?? "",
+        }
+      : null,
+    modules: sidebarModules,
+    currentModule,
+  };
 
   const { lead, rest } = splitLeadParagraph(lesson.notes);
   const keyPoints = lesson.keyPoints ?? [];
@@ -172,20 +186,9 @@ async function LessonDetail({ params, searchParams }: Pick<Props, "params" | "se
         props={{ lessonSlug: lesson.slug, courseSlug: course.slug }}
       />
       <div className="flex flex-1 flex-col lg:flex-row">
-        <LessonSidebar
-          courseHref={courseHref}
-          courseTitle={course.title}
-          courseIcon={
-            course.icon?.asset
-              ? {
-                  src: urlFor(course.icon).width(112).height(112).fit("crop").url(),
-                  alt: course.icon.alt ?? "",
-                }
-              : null
-          }
-          modules={sidebarModules}
-          currentModule={currentModule}
-        />
+        <Suspense fallback={<LessonSidebar {...sidebarProps} progress={null} />}>
+          <LessonSidebarWithProgress {...sidebarProps} />
+        </Suspense>
 
         <main className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-6 lg:px-10 lg:pt-8.5">
           <Breadcrumbs
@@ -237,7 +240,16 @@ async function LessonDetail({ params, searchParams }: Pick<Props, "params" | "se
 
           <div className="mt-7">
             <Suspense fallback={<LessonVideoSkeleton />}>
-              <LessonVideo videoUrl={lesson.videoUrl} title={lesson.title} searchParams={searchParams} />
+              <LessonVideo
+                videoUrl={lesson.videoUrl}
+                title={lesson.title}
+                lessonId={lesson._id}
+                lessonSlug={lesson.slug ?? lessonSlug}
+                courseSlug={course.slug ?? slug}
+                durationSeconds={lesson.duration ?? null}
+                lessonHref={`${courseHref}/lessons/${lesson.slug ?? lessonSlug}`}
+                searchParams={searchParams}
+              />
             </Suspense>
           </div>
 
@@ -270,5 +282,21 @@ function LessonSkeleton() {
         <div className={`${block} mt-7 aspect-video w-full rounded-md`} />
       </div>
     </div>
+  );
+}
+
+/** The sidebar with the signed-in learner's course progress; streams in after the lesson. */
+async function LessonSidebarWithProgress(props: Omit<ComponentProps<typeof LessonSidebar>, "progress">) {
+  const progress = await getViewerProgress();
+  if (!progress) return <LessonSidebar {...props} progress={null} />;
+  const lessonIds = props.modules.flatMap((m) => m.lessons.map((l) => l.key));
+  const completedModules = props.modules
+    .filter((m) => m.lessons.length > 0 && m.lessons.every((l) => progress.get(l.key)?.completed))
+    .map((m) => m.key);
+  return (
+    <LessonSidebar
+      {...props}
+      progress={{ percent: coursePercent(progress, lessonIds), completedModules }}
+    />
   );
 }
