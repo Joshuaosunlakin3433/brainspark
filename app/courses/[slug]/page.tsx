@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, ChartNoAxesColumnIncreasing, Clock, File, Users } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, Clock, File, Users } from "lucide-react";
 import { BookmarkButton } from "@/components/course/bookmark-button";
 import { CourseModules, type CourseModuleItem } from "@/components/course/course-modules";
 import { CourseProgressBar } from "@/components/course/course-progress-bar";
+import {
+  HeroContinueLink,
+  ViewerCourseProgressBar,
+  ViewerHeroContinueLink,
+  type ResumeLesson,
+} from "@/components/course/course-resume";
 import { OutcomeIcon } from "@/components/course/outcome-icon";
 import { DecorativeBars } from "@/components/decorative-bars";
 import { SiteHeader } from "@/components/site-header";
@@ -74,8 +79,14 @@ async function CourseDetail({ params }: { params: PageProps<"/courses/[slug]">["
     };
   });
 
-  // No progress records yet: "continue" starts at the first lesson.
+  // Signed out (and the static fallback): "continue" starts at the first lesson.
+  // Signed in, the Suspense'd viewer components resume from the learner's progress.
   const continueHref = modules.flatMap((m) => m.lessons).find((l) => l.href)?.href ?? null;
+  const resumeLessons: ResumeLesson[] = (course.modules ?? []).flatMap((module) =>
+    (module.lessons ?? [])
+      .filter((l) => l !== null)
+      .map((l) => ({ id: l._id, href: lessonHref(l.slug), durationSeconds: l.duration ?? null })),
+  );
   const moduleCount = course.moduleCount ?? modules.length;
   const totalDuration = formatDuration(course.durationSeconds);
   const outcomes = course.learningOutcomes ?? [];
@@ -140,15 +151,9 @@ async function CourseDetail({ params }: { params: PageProps<"/courses/[slug]">["
                   )}
                 </ul>
                 <div className="mt-9 flex flex-wrap gap-5">
-                  {continueHref && (
-                    <Link
-                      href={continueHref}
-                      className="inline-flex h-15 items-center gap-5 rounded-sm bg-primary-500 px-6.5 text-body-lg font-medium text-white shadow-md transition-colors hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
-                    >
-                      Continue Learning
-                      <ArrowRight className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
-                    </Link>
-                  )}
+                  <Suspense fallback={<HeroContinueLink href={continueHref} />}>
+                    <ViewerHeroContinueLink lessons={resumeLessons} fallbackHref={continueHref} />
+                  </Suspense>
                   <BookmarkButton className="h-15" />
                 </div>
               </div>
@@ -211,7 +216,9 @@ async function CourseDetail({ params }: { params: PageProps<"/courses/[slug]">["
           {/* Progress bar sticks to the viewport bottom and rests over the decorative bars. */}
           <DecorativeBars className="absolute inset-x-0 bottom-0" />
           <div className="pointer-events-none sticky bottom-0 z-10 mt-auto flex min-h-28 items-end px-5 pt-16 pb-4 sm:px-6 sm:pb-6">
-            <CourseProgressBar percent={0} continueHref={continueHref} />
+            <Suspense fallback={<CourseProgressBar percent={0} continueHref={continueHref} />}>
+              <ViewerCourseProgressBar lessons={resumeLessons} fallbackHref={continueHref} />
+            </Suspense>
           </div>
         </main>
   );

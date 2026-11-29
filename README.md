@@ -55,6 +55,7 @@ flowchart LR
   Pipe[Offline video pipeline<br/>captions → chunks + chapters]
 
   UI -- "POST { q }" --> API
+  UI -- "POST progress" --> PAPI["/api/progress<br/>(Clerk session)"] -- write token --> CL
   API -- plan terms --> LLM
   API -- ranking queries --> MCP --> CL
   API -- re-fetch ids --> CL
@@ -66,7 +67,8 @@ flowchart LR
 ```
 
 **The rules behind it:**
-- The browser never holds a token and never calls Sanity, the MCP, or the LLM. It only calls `/api/search`.
+- The browser never holds a token and never calls Sanity, the MCP, or the LLM. It only calls `/api/search` and `/api/progress`.
+- Learner progress is app state, separate from content: one `progress` document per (learner, lesson), keyed by the Clerk user id. It is written only by `POST /api/progress` with a server-side Editor token, and it is never visible to search.
 - The dataset is private. The read token, Context org token, Groq key, and Clerk secret are server-only.
 - The Studio and the web app are separate workspaces with independent deploys. The Studio is not embedded in Next.js.
 - Video documents are an internal lookup. They are never shown as results on their own.
@@ -94,7 +96,7 @@ flowchart LR
 | ✅ | Plain-language search with video-moment and lesson results, sorting, empty state |
 | ✅ | Offline transcript and chapter ingestion |
 | ✅ | Clerk sign-in and sign-up; PostHog users identified by Clerk id |
-| 🛠 Planned | Learner progress (completed lessons, resume position) |
+| ✅ | Learner progress, recorded from the video: a lesson completes at 90% watched; the video resumes where you left off; course %, “Continue Learning”, module checks, catalog progress |
 | 🛠 Planned | My Learning page, instructor pages |
 
 ## Analytics (PostHog)
@@ -107,10 +109,10 @@ Events are typed in one place (`lib/analytics.ts`), so every surface sends the s
 | `lesson_viewed` | Lesson page viewed | `lessonSlug`, `courseSlug` | ✅ Live |
 | `search_performed` | Search submitted | `query`, `source` (`home` / `search_page`) | ✅ Live |
 | `search_result_opened` | Result card clicked | `kind` (`video` / `lesson`), `rank` | 🛠 Planned |
-| `video_played` | Embedded video starts | `lessonSlug`, `provider`, `startSeconds` | 🛠 Planned |
-| `video_progress` | Watch depth reached | `lessonSlug`, `percent` (25/50/75/100) | 🛠 Planned |
-| `resume_used` | Learner resumes a lesson | `lessonSlug`, `positionSeconds` | 🛠 Planned |
-| `lesson_completed` | Lesson marked complete | `lessonSlug`, `courseSlug` | 🛠 Planned |
+| `video_played` | Embedded video starts (YouTube) | `lessonSlug`, `provider`, `startSeconds` | ✅ Live |
+| `video_progress` | Watch depth reached | `lessonSlug`, `percent` (25/50/75/100) | ✅ Live |
+| `resume_used` | Lesson opens at the saved position | `lessonSlug`, `positionSeconds` | ✅ Live |
+| `lesson_completed` | Server confirms a lesson is newly complete | `lessonSlug`, `courseSlug` | ✅ Live |
 
 ## Run it locally
 

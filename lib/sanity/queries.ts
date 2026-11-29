@@ -150,3 +150,23 @@ export const CATEGORIES_QUERY = defineQuery(`
     description
   }
 `);
+
+// Progress (learner app state). Read fresh, never through the cached sanityFetch.
+// Validates a lesson id from the browser and derives its course server-side.
+export const PROGRESS_LESSON_QUERY = defineQuery(`
+  *[_type == "lesson" && _id == $lessonId][0]{
+    _id,
+    duration,
+    "courseId": *[_type == "course" && references(^._id)][0]._id
+  }
+`);
+
+export const VIEWER_PROGRESS_QUERY = defineQuery(`
+  *[_type == "progress" && userId == $userId] | order(updatedAt desc){
+    lessonId,
+    courseId,
+    positionSeconds,
+    completed,
+    updatedAt
+  }
+`);
