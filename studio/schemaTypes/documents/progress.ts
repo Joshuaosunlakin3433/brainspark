@@ -26,6 +26,13 @@ export const progress = defineType({
       type: 'number',
       validation: (rule) => rule.min(0).integer(),
     }),
+    defineField({
+      name: 'maxPositionSeconds',
+      title: 'Furthest point reached (seconds)',
+      type: 'number',
+      description: 'Never decreases; drives the watch-time course percentage.',
+      validation: (rule) => rule.min(0).integer(),
+    }),
     defineField({name: 'durationSeconds', type: 'number', validation: (rule) => rule.min(0)}),
     defineField({name: 'completed', type: 'boolean', initialValue: false}),
     defineField({name: 'completedAt', type: 'datetime'}),

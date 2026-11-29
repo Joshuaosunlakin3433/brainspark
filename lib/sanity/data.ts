@@ -10,6 +10,7 @@ import {
   INSTRUCTOR_SLUGS_QUERY,
   LESSON_BY_SLUG_QUERY,
   LESSON_SLUGS_QUERY,
+  MY_LEARNING_COURSES_QUERY,
 } from "./queries";
 
 // Read-only content access for pages. Tags let a future webhook purge by type.
@@ -56,4 +57,13 @@ export function getInstructorBySlug(slug: string) {
 
 export function getCategories() {
   return sanityFetch({ query: CATEGORIES_QUERY, tags: ["category"] });
+}
+
+/** Course cards plus ordered lessons for the given course ids (My Learning). */
+export function getCoursesByIds(courseIds: string[]) {
+  return sanityFetch({
+    query: MY_LEARNING_COURSES_QUERY,
+    params: { courseIds },
+    tags: ["course", "lesson"],
+  });
 }

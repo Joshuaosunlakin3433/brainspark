@@ -1,16 +1,16 @@
 import { ProgressBar } from "@/components/ui";
-import { coursePercentById, getViewerProgress } from "@/lib/progress";
+import { coursePercent, getViewerProgress, hasStarted } from "@/lib/progress";
 
 /** Catalog card progress line; renders only for a signed-in learner who started the course. */
 export async function CourseCardProgress({
   courseId,
-  lessonCount,
+  totalSeconds,
 }: {
   courseId: string;
-  lessonCount: number;
+  totalSeconds: number | null;
 }) {
   const progress = await getViewerProgress();
-  const percent = progress ? coursePercentById(progress, courseId, lessonCount) : null;
-  if (percent === null) return null;
+  if (!progress || !hasStarted(progress, courseId)) return null;
+  const percent = coursePercent(progress, courseId, totalSeconds);
   return <ProgressBar value={percent} label="Your progress" className="mb-4 gap-4" />;
 }

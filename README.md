@@ -97,7 +97,8 @@ flowchart LR
 | ✅ | Offline transcript and chapter ingestion |
 | ✅ | Clerk sign-in and sign-up; PostHog users identified by Clerk id |
 | ✅ | Learner progress, recorded from the video: a lesson completes at 90% watched; the video resumes where you left off; course %, “Continue Learning”, module checks, catalog progress |
-| 🛠 Planned | My Learning page, instructor pages |
+| ✅ | My Learning: courses in progress (with “Continue” to the exact lesson and second) and completed |
+| 🛠 Planned | Instructor pages |
 
 ## Analytics (PostHog)
 
@@ -113,6 +114,7 @@ Events are typed in one place (`lib/analytics.ts`), so every surface sends the s
 | `video_progress` | Watch depth reached | `lessonSlug`, `percent` (25/50/75/100) | ✅ Live |
 | `resume_used` | Lesson opens at the saved position | `lessonSlug`, `positionSeconds` | ✅ Live |
 | `lesson_completed` | Server confirms a lesson is newly complete | `lessonSlug`, `courseSlug` | ✅ Live |
+| `my_learning_viewed` | My Learning page viewed | `inProgress`, `completed` (counts) | ✅ Live |
 
 ## Run it locally
 

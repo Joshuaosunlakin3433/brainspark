@@ -15,6 +15,9 @@ export type LessonProgress = {
   lessonId: string;
   courseId: string;
   positionSeconds: number;
+  /** Furthest point ever reached; never decreases (older records: the position). */
+  maxPositionSeconds: number;
+  durationSeconds: number;
   completed: boolean;
   updatedAt: string;
 };
@@ -31,6 +34,8 @@ export const getViewerProgress = cache(async (): Promise<Map<string, LessonProgr
       lessonId: r.lessonId,
       courseId: r.courseId,
       positionSeconds: r.positionSeconds ?? 0,
+      maxPositionSeconds: Math.max(r.maxPositionSeconds ?? 0, r.positionSeconds ?? 0),
+      durationSeconds: r.durationSeconds ?? 0,
       completed: Boolean(r.completed),
       updatedAt: r.updatedAt ?? "",
     });
@@ -38,23 +43,29 @@ export const getViewerProgress = cache(async (): Promise<Map<string, LessonProgr
   return map;
 });
 
-/** Completed lessons out of the course's lessons, as a whole percent. */
-export function coursePercent(progress: Map<string, LessonProgress>, lessonIds: string[]): number {
-  if (lessonIds.length === 0) return 0;
-  const done = lessonIds.filter((id) => progress.get(id)?.completed).length;
-  return Math.round((done / lessonIds.length) * 100);
+/** True when the learner has any progress record in this course. */
+export function hasStarted(progress: Map<string, LessonProgress>, courseId: string): boolean {
+  for (const p of progress.values()) if (p.courseId === courseId) return true;
+  return false;
 }
 
-/** Lessons in the course the learner has completed, out of `lessonCount`. */
-export function coursePercentById(
+/**
+ * Share of the course's video watched, as a whole percent: a completed lesson counts in
+ * full, an unfinished one up to the furthest point reached. `totalSeconds` is the sum of
+ * the course's lesson durations. Floored, so 100 means everything was watched.
+ */
+export function coursePercent(
   progress: Map<string, LessonProgress>,
   courseId: string,
-  lessonCount: number,
-): number | null {
-  const rows = [...progress.values()].filter((p) => p.courseId === courseId);
-  if (rows.length === 0 || lessonCount <= 0) return null;
-  const done = rows.filter((p) => p.completed).length;
-  return Math.min(100, Math.round((done / lessonCount) * 100));
+  totalSeconds: number | null | undefined,
+): number {
+  if (!totalSeconds || totalSeconds <= 0) return 0;
+  let watched = 0;
+  for (const p of progress.values()) {
+    if (p.courseId !== courseId) continue;
+    watched += p.completed ? p.durationSeconds : Math.min(p.maxPositionSeconds, p.durationSeconds);
+  }
+  return Math.min(100, Math.floor((watched / totalSeconds) * 100));
 }
 
 /** Smallest saved position worth resuming from, and the tail that counts as "finished". */
@@ -72,12 +83,13 @@ export function resumePosition(
 }
 
 /**
- * Where "Continue Learning" goes. Follows the most recent activity: an unfinished lesson
- * resumes at its position; a finished one moves on to the next unfinished lesson.
+ * Where "Continue Learning" goes. Follows the most recent activity: an unfinished lesson,
+ * or after a finished one, the next unfinished lesson. Plain lesson URL (no ?t=): the
+ * lesson page resumes at the saved position itself and shows "Resumed at …".
  */
 export function resumeHref(
   progress: Map<string, LessonProgress>,
-  lessons: { id: string; href: string | null; durationSeconds: number | null }[],
+  lessons: { id: string; href: string | null }[],
 ): string | null {
   const playable = lessons.filter((l): l is typeof l & { href: string } => Boolean(l.href));
   if (playable.length === 0) return null;
@@ -88,10 +100,7 @@ export function resumeHref(
     .sort((a, b) => b.p!.updatedAt.localeCompare(a.p!.updatedAt))[0];
   if (!latest) return playable[0].href;
 
-  if (!latest.p!.completed) {
-    const at = resumePosition(latest.p, latest.l.durationSeconds);
-    return at ? `${latest.l.href}?t=${at}` : latest.l.href;
-  }
+  if (!latest.p!.completed) return latest.l.href;
   const after = [...playable.slice(latest.index + 1), ...playable.slice(0, latest.index)];
   return (after.find((l) => !progress.get(l.id)?.completed) ?? playable[0]).href;
 }
@@ -120,13 +129,24 @@ export async function recordProgress(
 
   const id = progressDocId(userId, lesson._id);
   const write = getWriteClient();
-  const before = await write.getDocument<{ completed?: boolean }>(id);
+  const before = await write.getDocument<{
+    completed?: boolean;
+    positionSeconds?: number;
+    maxPositionSeconds?: number;
+  }>(id);
   const wasCompleted = Boolean(before?.completed);
+  const furthest = Math.max(position, before?.maxPositionSeconds ?? before?.positionSeconds ?? 0);
   const now = new Date().toISOString();
 
-  const patch = write
-    .patch(id)
-    .set({ positionSeconds: position, durationSeconds: Math.round(duration), updatedAt: now });
+  // A position under MIN_RESUME (a lesson opened and left at the start) never replaces a
+  // real resume point; the record still counts as recent activity.
+  const keepPosition = position < MIN_RESUME && (before?.positionSeconds ?? 0) >= MIN_RESUME;
+  const patch = write.patch(id).set({
+    ...(keepPosition ? {} : { positionSeconds: position }),
+    maxPositionSeconds: furthest,
+    durationSeconds: Math.round(duration),
+    updatedAt: now,
+  });
   if (reached) patch.set({ completed: true }).setIfMissing({ completedAt: now });
 
   await write

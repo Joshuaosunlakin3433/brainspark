@@ -166,7 +166,22 @@ export const VIEWER_PROGRESS_QUERY = defineQuery(`
     lessonId,
     courseId,
     positionSeconds,
+    maxPositionSeconds,
+    durationSeconds,
     completed,
     updatedAt
+  }
+`);
+
+// My Learning: the learner's started courses (ids come from their progress records).
+// Content only, so it is safe in the shared cache; ordered lessons drive the resume link.
+export const MY_LEARNING_COURSES_QUERY = defineQuery(`
+  *[_type == "course" && _id in $courseIds && defined(slug.current)]{
+    ${COURSE_BASE_FIELDS},
+    "lessons": modules[].lessons[]->{
+      _id,
+      "slug": slug.current,
+      duration
+    }
   }
 `);

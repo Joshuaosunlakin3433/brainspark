@@ -12,6 +12,7 @@ export type AnalyticsEvents = {
   video_progress: { lessonSlug: string; percent: 25 | 50 | 75 | 100 };
   lesson_completed: { lessonSlug: string; courseSlug: string };
   resume_used: { lessonSlug: string; positionSeconds: number };
+  my_learning_viewed: { inProgress: number; completed: number };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

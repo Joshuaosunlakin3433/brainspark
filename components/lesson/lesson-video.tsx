@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { RotateCcw, VideoOff } from "lucide-react";
-import { TrackOnMount } from "@/components/analytics/track-on-mount";
-import { formatClock } from "@/lib/format";
+import { VideoOff } from "lucide-react";
 import { getViewerProgress, resumePosition } from "@/lib/progress";
 import { parseStartSeconds, parseVideoUrl } from "@/lib/video";
+import { ResumeNote } from "./resume-note";
 import { VideoTracker } from "./video-tracker";
 
 const frame =
@@ -47,13 +45,15 @@ export async function LessonVideo({
   // An explicit ?t= (search result, "start over") always wins over the saved position.
   const resumed = t === undefined && progress ? resumePosition(progress.get(lessonId), durationSeconds) : null;
   const start = resumed ?? parseStartSeconds(t);
+  // Remount only for another video or an explicit ?t= (search result, "start over").
+  // Not for the resume position: it changes on every progress refresh while watching.
+  const mountKey = `${video.id}-${typeof t === "string" ? t : "resume"}`;
 
   return (
     <>
       <div className={frame}>
         <VideoTracker
-          // Remount when the start time changes so the provider seeks to it.
-          key={`${video.id}-${start}`}
+          key={mountKey}
           src={video.embedUrl(start)}
           title={title}
           provider={video.provider}
@@ -61,23 +61,9 @@ export async function LessonVideo({
           lessonSlug={lessonSlug}
           courseSlug={courseSlug}
           startSeconds={start}
-          signedIn={progress !== null}
         />
       </div>
-      {resumed !== null && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-neutral-700">
-          <TrackOnMount event="resume_used" props={{ lessonSlug, positionSeconds: resumed }} />
-          Resumed at {formatClock(resumed)}
-          <span aria-hidden="true">·</span>
-          <Link
-            href={`${lessonHref}?t=0`}
-            className="inline-flex items-center gap-1.5 font-medium text-primary-500 hover:text-primary-600"
-          >
-            <RotateCcw className="size-3.5" aria-hidden="true" />
-            Start from the beginning
-          </Link>
-        </p>
-      )}
+      <ResumeNote key={mountKey} resumedAt={resumed} lessonHref={lessonHref} lessonSlug={lessonSlug} />
     </>
   );
 }

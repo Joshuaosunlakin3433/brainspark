@@ -1,7 +1,8 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import type { ProgressUpdate, ProgressUpdateResponse } from "@/lib/progress-types";
 import type { VideoProvider } from "@/lib/video";
@@ -31,7 +32,6 @@ export function VideoTracker({
   lessonSlug,
   courseSlug,
   startSeconds,
-  signedIn,
 }: {
   src: string;
   title: string;
@@ -40,18 +40,28 @@ export function VideoTracker({
   lessonSlug: string;
   courseSlug: string;
   startSeconds: number;
-  signedIn: boolean;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // Pinned for this mount: progress refreshes re-render the server parent with a newer
+  // resume position, and changing src would reload the player mid-play.
+  const [mountedSrc] = useState(src);
+  const [mountedStart] = useState(startSeconds);
   const router = useRouter();
+  // Signed-in state and tokens come from Clerk in the browser, not the server render: a
+  // server render can see an expired session cookie, while getToken() renews it.
+  const { isSignedIn, getToken } = useAuth();
+  const authRef = useRef({ isSignedIn, getToken });
+  useEffect(() => {
+    authRef.current = { isSignedIn, getToken };
+  }, [isSignedIn, getToken]);
 
   useEffect(() => {
     if (provider !== "youtube" || !iframeRef.current) return;
     const iframe = iframeRef.current;
-    const embedOrigin = new URL(src).origin;
+    const embedOrigin = new URL(mountedSrc).origin;
     const channelId = `bs-${Math.random().toString(36).slice(2)}`;
 
-    let currentTime = startSeconds;
+    let currentTime = mountedStart;
     let duration = 0;
     let state = -1;
     let played = false;
@@ -62,7 +72,7 @@ export function VideoTracker({
     let disposed = false;
 
     async function save(ended = false) {
-      if (!signedIn || !played) return;
+      if (!authRef.current.isSignedIn || !played) return;
       const body: ProgressUpdate = {
         lessonId,
         positionSeconds: Math.max(0, Math.floor(currentTime)),
@@ -70,9 +80,13 @@ export function VideoTracker({
         ...(ended ? { ended } : {}),
       };
       try {
+        // A fresh session token (renewed if expired) also refreshes the session cookie,
+        // so the router.refresh() below renders as signed in.
+        const token = await authRef.current.getToken();
+        if (!token) return;
         const res = await fetch("/api/progress", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify(body),
           keepalive: true,
         });
@@ -82,8 +96,9 @@ export function VideoTracker({
           completedHere = true;
           track("lesson_completed", { lessonSlug, courseSlug });
         }
-        // Refresh progress UI (sidebar, course %) once the video is over, not mid-play.
-        if (ended && !disposed) router.refresh();
+        // Re-render the server-side progress (sidebar %, module checks) and drop stale
+        // client-cached pages, so the course page and My Learning show current numbers.
+        if (!disposed) router.refresh();
       } catch {
         // Offline or navigating away: the next save catches up.
       }
@@ -107,7 +122,7 @@ export function VideoTracker({
       if (next === PLAYING) {
         if (!played) {
           played = true;
-          track("video_played", { lessonSlug, provider, startSeconds });
+          track("video_played", { lessonSlug, provider, startSeconds: mountedStart });
         }
         window.clearInterval(saveTimer);
         saveTimer = window.setInterval(() => void save(), SAVE_EVERY_MS);
@@ -139,8 +154,20 @@ export function VideoTracker({
       }
     }
 
+    // True once the frame holds the cross-origin embed. While it is still about:blank it
+    // shares our origin, and posting to the embed origin would only log a warning.
+    function embedLoaded() {
+      try {
+        void iframe.contentWindow?.location.href;
+        return false;
+      } catch {
+        return true;
+      }
+    }
+
     // Ask the embed to start posting events; repeat until it answers (it may still be loading).
     function subscribe() {
+      if (!embedLoaded()) return;
       iframe.contentWindow?.postMessage(
         JSON.stringify({ event: "listening", id: channelId, channel: "widget" }),
         embedOrigin,
@@ -168,12 +195,12 @@ export function VideoTracker({
       document.removeEventListener("visibilitychange", onHide);
       void save();
     };
-  }, [provider, src, lessonId, lessonSlug, courseSlug, startSeconds, signedIn, router]);
+  }, [provider, mountedSrc, mountedStart, lessonId, lessonSlug, courseSlug, router]);
 
   return (
     <iframe
       ref={iframeRef}
-      src={src}
+      src={mountedSrc}
       title={`Video: ${title}`}
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       allowFullScreen

@@ -187,7 +187,11 @@ async function LessonDetail({ params, searchParams }: Pick<Props, "params" | "se
       />
       <div className="flex flex-1 flex-col lg:flex-row">
         <Suspense fallback={<LessonSidebar {...sidebarProps} progress={null} />}>
-          <LessonSidebarWithProgress {...sidebarProps} />
+          <LessonSidebarWithProgress
+            {...sidebarProps}
+            courseId={course._id}
+            totalSeconds={flat.reduce((sum, l) => sum + (l.duration ?? 0), 0)}
+          />
         </Suspense>
 
         <main className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-6 lg:px-10 lg:pt-8.5">
@@ -286,17 +290,23 @@ function LessonSkeleton() {
 }
 
 /** The sidebar with the signed-in learner's course progress; streams in after the lesson. */
-async function LessonSidebarWithProgress(props: Omit<ComponentProps<typeof LessonSidebar>, "progress">) {
+async function LessonSidebarWithProgress({
+  courseId,
+  totalSeconds,
+  ...props
+}: Omit<ComponentProps<typeof LessonSidebar>, "progress"> & {
+  courseId: string;
+  totalSeconds: number;
+}) {
   const progress = await getViewerProgress();
   if (!progress) return <LessonSidebar {...props} progress={null} />;
-  const lessonIds = props.modules.flatMap((m) => m.lessons.map((l) => l.key));
   const completedModules = props.modules
     .filter((m) => m.lessons.length > 0 && m.lessons.every((l) => progress.get(l.key)?.completed))
     .map((m) => m.key);
   return (
     <LessonSidebar
       {...props}
-      progress={{ percent: coursePercent(progress, lessonIds), completedModules }}
+      progress={{ percent: coursePercent(progress, courseId, totalSeconds), completedModules }}
     />
   );
 }
